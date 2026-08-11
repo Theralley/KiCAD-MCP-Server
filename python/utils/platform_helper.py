@@ -334,6 +334,40 @@ class PlatformHelper:
         return Path(sys.executable)
 
     @staticmethod
+    def get_headless_python_executable() -> Path:
+        """
+        Get a Python executable safe to crash in a background subprocess.
+
+        On macOS, ``sys.executable`` for a framework build (e.g. KiCAD's
+        bundled Python) resolves to
+        ``.../Python.framework/Versions/X.Y/Resources/Python.app/Contents/MacOS/Python``
+        — a real, LaunchServices-registered application bundle
+        (CFBundlePackageType APPL). Any crash in that binary triggers macOS's
+        "<app> quit unexpectedly" dialog, even when it was only spawned as a
+        short-lived background subprocess (e.g. pcbnew's ZONE_FILLER, which
+        is known to segfault via SWIG outside the KiCAD UI). The same
+        framework also ships a plain, non-bundled binary at
+        ``Versions/X.Y/bin/pythonX.Y`` — same interpreter and site-packages,
+        but not registered as an Application, so a crash there is just
+        logged like any other CLI tool crash, with no dialog.
+
+        Returns:
+            Path to the raw framework binary on macOS if one is found,
+            otherwise ``sys.executable``.
+        """
+        executable = Path(sys.executable)
+        if not PlatformHelper.is_macos():
+            return executable
+
+        parts = executable.parts
+        if "Resources" not in parts:
+            return executable
+
+        version_dir = Path(*parts[: parts.index("Resources")])
+        candidate = version_dir / "bin" / f"python{sys.version_info.major}.{sys.version_info.minor}"
+        return candidate if candidate.exists() else executable
+
+    @staticmethod
     def add_kicad_to_python_path() -> bool:
         """
         Add KiCAD Python paths to sys.path

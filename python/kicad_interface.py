@@ -4871,7 +4871,6 @@ class KiCADInterface(SchematicHandlersMixin):
 
             # Run pcbnew zone fill in an isolated subprocess to prevent crashes
             import subprocess
-            import sys
             import textwrap
 
             script = textwrap.dedent(f"""
@@ -4884,7 +4883,7 @@ print("ok")
 """)
             try:
                 result = subprocess.run(
-                    [sys.executable, "-c", script],
+                    [str(PlatformHelper.get_headless_python_executable()), "-c", script],
                     capture_output=True,
                     text=True,
                     timeout=60,
