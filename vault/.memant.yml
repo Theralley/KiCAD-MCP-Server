@@ -1,0 +1,4 @@
+# Memant node-vault marker. This repo's vault/ latches into the local hub via 'memant sync'.
+name: kicad-mcp-server
+namespace: kicad-mcp-server        # cross-vault links use [[kicad-mcp-server/<page>]]
+shareable: true         # Repository-shared project memory; keep private material in the Memant hub
